@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orbital Lab Catalog</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #12171e; color: #edf5fe; }
+    body { display: grid; min-height: 100svh; margin: 0; place-items: center; }
+    main { width: min(32rem, calc(100vw - 5rem)); padding: 1.5rem; border: 1px solid #29384a; border-radius: 1.5rem; background: #191f28; }
+    h1 { margin: 0 0 1rem; font-size: clamp(1.75rem, 6vw, 2.4rem); }
+    p { color: #a8b7ca; line-height: 1.55; }
+    a { color: #94d6fe; } nav { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+    dl { display: grid; grid-template-columns: 7rem 1fr; gap: .65rem; padding: .9rem 0; }
+    dt { color: #a8b7ca; } dd { margin: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Orbital Lab Catalog</h1>
+    <p>Orbital elements from CelesTrak for the Orbital Lab iPhone app.</p>
+    <dl aria-live="polite">
+      <dt>WebSocket</dt><dd id="connection">Connecting</dd>
+      <dt>Objects</dt><dd id="object-count">Waiting for catalog</dd>
+      <dt>Retrieved</dt><dd id="retrieved">Waiting for catalog</dd>
+    </dl>
+    <nav aria-label="Catalog endpoints">
+      <a href="/api/health">Service health</a>
+      <a href="/api/catalog">Catalog JSON</a>
+      <a href="/privacy">Privacy policy</a>
+    </nav>
+  </main>
+  <script type="module">
+    const connection = document.getElementById('connection');
+    const count = document.getElementById('object-count');
+    const retrieved = document.getElementById('retrieved');
+    const address = new URL('/api/stream', window.location.href);
+    address.protocol = address.protocol === 'https:' ? 'wss:' : 'ws:';
+    let retryCount = 0;
+
+    function showCatalog(catalog) {
+      const ids = new Set(catalog.feeds.flatMap((feed) => feed.records.map((record) => record.catalogNumber)));
+      count.textContent = new Intl.NumberFormat('en').format(ids.size);
+      retrieved.textContent = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(catalog.generatedAt));
+    }
+
+    function connect() {
+      const socket = new WebSocket(address);
+      socket.addEventListener('message', (event) => {
+        const frame = JSON.parse(event.data);
+        if (frame.type === 'ready') {
+          retryCount = 0;
+          connection.textContent = 'Connected';
+        }
+        if (frame.type === 'catalog') showCatalog(frame.catalog);
+      });
+      socket.addEventListener('close', () => {
+        connection.textContent = 'Reconnecting';
+        const delay = Math.min(30000, 1000 * 2 ** Math.min(retryCount++, 5));
+        setTimeout(connect, delay);
+      });
+    }
+
+    connect();
+  </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+Roboto
+Copyright 2011 Google Inc. All Rights Reserved.
+
+Roboto Mono
+Copyright 2015 Google Inc. All Rights Reserved.
+
+Both bundled font builds are licensed under the Apache License, Version 2.0.
+See Apache-2.0.txt.
