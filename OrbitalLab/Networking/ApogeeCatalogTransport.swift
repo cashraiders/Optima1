@@ -29,7 +29,7 @@ struct ApogeeCatalogAddress {
         #endif
         let buildURL = bundle.object(forInfoDictionaryKey: "OrbitalLabCatalogURL") as? String
         let resourceURL = Self.bundledURL(bundle)
-        root = [developmentURL, buildURL, resourceURL, "https://orbital-lab-feed.netlify.app"].compactMap { value -> URL? in
+        root = [developmentURL, buildURL, resourceURL, "https://orbital.thrjs.com"].compactMap { value -> URL? in
             guard let value, let url = URL(string: value), url.host != nil, url.user == nil, url.password == nil else { return nil }
             if url.scheme == "https" { return url }
             #if DEBUG
